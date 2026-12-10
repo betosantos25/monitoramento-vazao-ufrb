@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vazão UFRB - Monitoramento</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script type="text/javascript">
+        (function(){
+            emailjs.init("PaKYQkEM2IEFo1r6T"); 
+        })();
+    </script>
+
+</head>
+<body>
+
+    <div id="tela-principal" class="container">
+        <header class="app-header">
+            <div class="brand-area">
+                <div class="brand-detail" aria-hidden="true"></div>
+
+                <div class="brand-text">
+                    <p class="brand-university">UNIVERSIDADE FEDERAL DO RECÔNCAVO DA BAHIA</p>
+                    <h1>Sistema de Monitoramento de Vazão</h1>
+                    <p class="brand-subtitle">Monitoramento do consumo de água dos pavilhões</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button id="btn-login-admin" class="btn btn-admin" onclick="loginAdmin()">
+                    🔐 Login Admin
+                </button>
+
+                <button id="btn-abrir-exportacao" class="btn btn-export">
+                    📥 Exportar relatórios
+                </button>
+            </div>
+        </header>
+
+        <main>
+
+            <section class="overview-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">PAINEL GERAL</span>
+                        <h2>Visão geral</h2>
+                    </div>
+
+                    <div class="live-indicator">
+                        <span class="live-dot" aria-hidden="true"></span>
+                        Dados em tempo real
+                    </div>
+                </div>
+
+                <div class="overview-grid">
+                    <button
+                        id="card-geral"
+                        class="overview-card overview-card-volume"
+                        type="button"
+                        title="Ver detalhes e históricos gerais"
+                    >
+                        <span class="overview-label">Volume total</span>
+                        <strong id="volume-total">0,00 L</strong>
+                        <small>Ver históricos gerais →</small>
+                    </button>
+
+                    <div class="overview-card">
+                        <span class="overview-label">Pavilhões</span>
+                        <strong id="resumo-total-pavs">0</strong>
+                        <small>monitorados</small>
+                    </div>
+
+                    <div class="overview-card overview-normal">
+                        <span class="overview-label">Normal</span>
+                        <strong id="resumo-normal">0</strong>
+                        <small>operação normal</small>
+                    </div>
+
+                    <div class="overview-card overview-atencao">
+                        <span class="overview-label">Atenção</span>
+                        <strong id="resumo-atencao">0</strong>
+                        <small>entre 80% e 99,9%</small>
+                    </div>
+
+                    <div class="overview-card overview-critico">
+                        <span class="overview-label">Limite excedido</span>
+                        <strong id="resumo-critico">0</strong>
+                        <small>100% ou mais</small>
+                    </div>
+
+                    <div class="overview-card overview-offline">
+                        <span class="overview-label">Offline</span>
+                        <strong id="resumo-offline">0</strong>
+                        <small>sem comunicação</small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pavilhoes-section">
+                <div class="section-heading section-heading-pavilhoes">
+                    <div>
+                        <span class="eyebrow">MONITORAMENTO</span>
+                        <h2>Pavilhões monitorados</h2>
+                        <p class="section-description">
+                            Selecione um pavilhão para visualizar consumo, históricos e informações detalhadas.
+                        </p>
+                    </div>
+
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M21 21l-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"></path>
+                        </svg>
+
+                        <input
+                            id="busca-pavilhao"
+                            type="search"
+                            placeholder="Buscar pavilhão..."
+                            autocomplete="off"
+                            aria-label="Buscar pavilhão"
+                        >
+                    </div>
+                </div>
+
+                <div class="filter-bar" aria-label="Filtros de pavilhões">
+                    <button type="button" class="filter-chip active" data-filtro="todos">
+                        Todos
+                        <span id="filtro-count-todos">0</span>
+                    </button>
+
+                    <button type="button" class="filter-chip" data-filtro="normal">
+                        Normal
+                        <span id="filtro-count-normal">0</span>
+                    </button>
+
+                    <button type="button" class="filter-chip" data-filtro="atencao">
+                        Atenção
+                        <span id="filtro-count-atencao">0</span>
+                    </button>
+
+                    <button type="button" class="filter-chip" data-filtro="critico">
+                        Limite excedido
+                        <span id="filtro-count-critico">0</span>
+                    </button>
+
+                    <button type="button" class="filter-chip" data-filtro="offline">
+                        Offline
+                        <span id="filtro-count-offline">0</span>
+                    </button>
+                </div>
+
+                <div id="lista-pavilhoes" class="grid">
+
+                </div>
+
+                <div id="sem-resultados" class="empty-state hidden">
+                    Nenhum pavilhão encontrado com esse filtro.
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="tela-detalhes" class="container hidden">
+        <header>
+            <button id="btn-voltar" class="btn-voltar" style="margin-bottom: 15px;">⬅ Voltar</button>
+            <h1 id="detalhe-nome">Pavilhão</h1>
+            <p id="detalhe-local" class="detalhe-local"></p>
+            <p id="detalhe-atualizacao" class="ultima-atualizacao">Última atualização: -</p>
+        </header>
+
+        <main>
+
+            <div id="status-alerta-dia" class="alerta-status" style="display: none;">
+                ⚪ Carregando status do limite...
+            </div>
+
+            <div class="stats-grid destaque-grid">
+                <div class="card destaque">
+                    <h3>Vazão Atual</h3>
+                    <p id="detalhe-vazao">0,00 L/min</p>
+                </div>
+                <div class="card destaque total">
+                    <h3>Volume Total</h3>
+                    <p id="detalhe-total">0,00 L</p>
+                </div>
+            </div>
+
+            <details id="painel-admin-limites" class="painel-admin" style="display: none;">
+                <summary>Configurar limites de alerta</summary>
+                <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 100px;">
+                        <label>Limite Diário (L):</label>
+                        <input type="number" id="input-limite-dia" placeholder="Ex: 2500">
+                    </div>
+                    <div style="flex: 1; min-width: 100px;">
+                        <label>Limite Semanal (L):</label>
+                        <input type="number" id="input-limite-semana" placeholder="Ex: 15000">
+                    </div>
+                    <div style="flex: 1; min-width: 100px;">
+                        <label>Limite Mensal (L):</label>
+                        <input type="number" id="input-limite-mes" placeholder="Ex: 60000">
+                    </div>
+                </div>
+                <button onclick="salvarLimitesPavilhao()" style="background: #856404; color: white; border: none; padding: 10px; width: 100%; border-radius: 5px; margin-top: 15px; cursor: pointer; font-weight: bold;">Salvar limites</button>
+            </details>
+
+            <button id="btn-zerar" class="btn-zerar-limpo" type="button">Zerar registros do pavilhão</button>
+
+            <details id="painel-tecnico-admin" class="painel-tecnico-admin">
+                <summary>Diagnóstico, manutenção e calibração</summary>
+                <div class="painel-tecnico-conteudo">
+
+                    <section class="tech-section">
+                        <h3>Estado do dispositivo</h3>
+                        <p class="tech-subtitle">Informações simples para verificar se o equipamento está funcionando e se houve alguma interrupção recente.</p>
+
+                        <div class="tech-grid">
+                            <div class="tech-item">Funcionamento<b id="diag-status">-</b></div>
+                            <div class="tech-item">Última atualização recebida<b id="diag-ultimo-contato">-</b></div>
+                            <div class="tech-item">Tempo ligado sem reiniciar<b id="diag-uptime">-</b></div>
+                            <div class="tech-item">Sinal do Wi-Fi<b id="diag-rssi">-</b></div>
+                            <div class="tech-item">Quedas de Wi-Fi registradas<b id="diag-wifi-quedas">-</b></div>
+                            <div class="tech-item">Última reinicialização<b id="diag-reset">-</b></div>
+                        </div>
+
+                        <div class="tech-box">
+                            <h4>Sobre a última reinicialização</h4>
+                            <div id="diag-reset-explicacao" style="font-size:13px;line-height:1.5;color:#334155;">-</div>
+                        </div>
+
+                        <div class="tech-box">
+                            <h4>Última interrupção de comunicação</h4>
+                            <div id="diag-gap-sem-registro" style="font-size:13px;line-height:1.5;color:#475569;">
+                                Nenhuma interrupção relevante registrada.
+                            </div>
+                            <div id="diag-gap-detalhes" style="display:none;">
+                                <div class="tech-row"><span>Início da interrupção</span><b id="diag-gap-inicio">-</b></div>
+                                <div class="tech-row"><span>Comunicação restabelecida</span><b id="diag-gap-fim">-</b></div>
+                                <div class="tech-row"><span>Tempo sem comunicação</span><b id="diag-gap-duracao">-</b></div>
+                                <div class="tech-row"><span>Água medida enquanto estava offline</span><b id="diag-gap-volume">-</b></div>
+                                <div class="tech-row"><span>Motivo provável</span><b id="diag-gap-causa">-</b></div>
+                            </div>
+                        </div>
+
+                        <div class="tech-actions">
+                            <button id="btn-reiniciar-esp" class="tech-btn vermelho">🔄 Reiniciar dispositivo</button>
+                        </div>
+                        <p class="tech-subtitle" style="margin-top:10px;">O reinício remoto só funciona quando o dispositivo consegue se comunicar com a nuvem.</p>
+                    </section>
+
+                    <section class="tech-section">
+                        <h3>Calibração experimental</h3>
+                        <p class="tech-subtitle">Durante o ensaio, somente esta área técnica é atualizada aproximadamente a cada segundo. O fator normal do sistema não é alterado automaticamente.</p>
+
+                        <div class="tech-actions">
+                            <button id="btn-iniciar-calibracao" class="tech-btn verde">▶ Iniciar ensaio</button>
+                            <button id="btn-parar-calibracao" class="tech-btn cinza">■ Encerrar ensaio</button>
+                        </div>
+
+                        <div class="tech-grid">
+                            <div class="tech-item">Estado<b id="cal-estado">Parado</b></div>
+                            <div class="tech-item">Tempo do ensaio<b id="cal-tempo">0 s</b></div>
+                            <div class="tech-item">Pulsos totais do ensaio<b id="cal-pulsos">0</b></div>
+
+                            <div class="tech-item">Pulsos no último intervalo<b id="cal-pulsos-atual">0</b></div>
+                            <div class="tech-item">Duração do último intervalo<b id="cal-intervalo-ms">0 ms</b></div>
+                            <div class="tech-item">Frequência por contagem (janela atual)<b id="cal-freq-atual">0 Hz</b></div>
+
+                            <div class="tech-item">Frequência média ~10 s<b id="cal-freq-media10">0 Hz</b></div>
+                            <div class="tech-item">Frequência média do ensaio<b id="cal-freq-media">0 Hz</b></div>
+                            <div class="tech-item">Freq. mínima com pulsos<b id="cal-freq-min">0 Hz</b></div>
+
+                            <div class="tech-item">Freq. máxima<b id="cal-freq-max">0 Hz</b></div>
+                            <div class="tech-item">Período mediano entre pulsos<b id="cal-periodo-mediano">0 ms</b></div>
+                            <div class="tech-item">Frequência pelo período<b id="cal-freq-periodo">0 Hz</b></div>
+
+                            <div class="tech-item">Método usado pelo sistema<b id="cal-metodo">-</b></div>
+                            <div class="tech-item">Frequência usada pelo sistema<b id="cal-freq-usada">0 Hz</b></div>
+                            <div class="tech-item">Intervalos sem pulso<b id="cal-sem-pulso">0</b></div>
+
+                            <div class="tech-item">Tempo sem pulso<b id="cal-percent-sem-pulso">0.00 %</b></div>
+                            <div class="tech-item">Vazão usada pelo sistema*<b id="cal-vazao-atual">0 L/min</b></div>
+                            <div class="tech-item">Vazão estimada pelo período*<b id="cal-vazao-media">0 L/min</b></div>
+                        </div>
+
+                        <p class="tech-subtitle" style="margin-top:10px;">* As duas vazões são apenas referências de diagnóstico e usam o mesmo fator K atual do sistema. A primeira usa a frequência escolhida automaticamente pelo firmware; a segunda usa somente a frequência obtida pelo período entre pulsos. O K experimental salvo abaixo continua sendo calculado a partir dos pulsos totais e do volume real observado no hidrômetro.</p>
+
+                        <label style="font-size:13px;font-weight:bold;">Volume real observado no hidrômetro durante o ensaio (L):</label>
+                        <input id="input-volume-real-cal" class="cal-input" type="number" min="0" step="0.001" placeholder="Ex.: 8.200">
+                        <button id="btn-salvar-ponto-cal" class="tech-btn azul" style="width:100%;">💾 Calcular e salvar ponto de calibração</button>
+                        <div id="cal-resultado" style="font-size:13px;margin-top:10px;line-height:1.5;"></div>
+
+                        <h4 style="margin-bottom:5px;">Pontos salvos</h4>
+                        <div id="lista-pontos-cal" class="cal-pontos">Nenhum ponto carregado.</div>
+                    </section>
+
+                </div>
+            </details>
+
+            <h2 class="section-title">Consumo por período</h2>
+            <div class="stats-grid">
+                <div class="card"><h3>Hora</h3><p id="detalhe-hora">0,00 L</p></div>
+                <div class="card"><h3>Dia</h3><p id="detalhe-dia">0,00 L</p></div>
+                <div class="card"><h3>Semana</h3><p id="detalhe-semana">0,00 L</p></div>
+                <div class="card"><h3>Mês</h3><p id="detalhe-mes">0,00 L</p></div>
+                <div class="card"><h3>Ano</h3><p id="detalhe-ano">0,00 L</p></div>
+            </div>
+
+            <h2 class="section-title">Históricos</h2>
+            <button id="btn-exportar-pav" class="btn-zerar-limpo" style="background: #27ae60; margin-bottom: 15px;">Baixar relatório de consumo</button>
+            <div class="historico-grid">
+                <div class="card historico-box">
+                    <h3>Últimas 24 Horas</h3>
+                    <ul id="lista-24h"></ul>
+                </div>
+                <div class="card historico-box">
+                    <h3>Últimos 7 Dias</h3>
+                    <ul id="lista-7d"></ul>
+                </div>
+                <div class="card historico-box">
+                    <h3>Últimas 4 Semanas</h3>
+                    <ul id="lista-4s"></ul>
+                </div>
+                <div class="card historico-box">
+                    <h3>Mês Atual e Ano</h3>
+                    <ul id="lista-mes-ano"></ul>
+                </div>
+            </div>
+
+            <h2 class="section-title">Gráficos de consumo</h2>
+            <div class="grafico-container"><canvas id="graficoHoras"></canvas></div>
+            <div class="grafico-container"><canvas id="graficoDias"></canvas></div>
+            <div class="grafico-container"><canvas id="graficoMeses"></canvas></div>
+
+        </main>
+    </div>
+
+    <div id="modal-exportacao" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" id="btn-fechar-modal">&times;</span>
+            <h2>Gerador de Relatórios</h2>
+
+            <div class="export-group">
+                <h4>1. O que deseja exportar?</h4>
+                <label><input type="checkbox" id="exp-atual" checked> Dados Atuais</label><br>
+                <label><input type="checkbox" id="exp-24h" checked> Consumo por Hora (Últimas 24h)</label><br>
+                <label><input type="checkbox" id="exp-7d" checked> Consumo por Dia (Últimos 7 dias)</label><br>
+                <label><input type="checkbox" id="exp-mes" checked> Consumo por Mês</label>
+            </div>
+
+            <div class="export-group">
+                <h4>2. Qual o pavilhão?</h4>
+                <label><input type="radio" name="exp-escopo" value="todos" checked> Todos os Pavilhões</label><br>
+                <label><input type="radio" name="exp-escopo" value="selecionado"> Apenas um específico:</label><br>
+                <select id="exp-nome-pav" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px;">
+
+                </select>
+            </div>
+
+            <div class="export-group">
+                <h4>3. Formato do Arquivo</h4>
+                <label><input type="radio" name="exp-formato" value="xlsx" checked> Excel (.xlsx)</label><br>
+                <label><input type="radio" name="exp-formato" value="csv"> Texto CSV (.csv)</label>
+            </div>
+
+            <button id="btn-gerar-relatorio" class="btn-exportar-acao">📥 Baixar Relatório</button>
+        </div>
+    </div>
+
+    <div id="modal-alerta" class="modal" style="z-index: 9999;">
+        <div class="modal-content" style="text-align: center; border: 3px solid #e74c3c;">
+            <h1 style="color: #e74c3c; margin-bottom: 10px;">🚨 ALERTA ERS UFRB 🚨</h1>
+            <p id="texto-alerta" style="font-size: 18px; font-weight: bold; color: #333; margin-bottom: 20px;"></p>
+            <button onclick="document.getElementById('modal-alerta').style.display='none'" style="background: #e74c3c; color: white; padding: 12px 24px; border: none; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; width: 100%;">OK, Ciente!</button>
+        </div>
+    </div> 
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
