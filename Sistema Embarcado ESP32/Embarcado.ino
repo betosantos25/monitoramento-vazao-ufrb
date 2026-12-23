@@ -1,8 +1,5 @@
-// ============================================================================
 // Sistema IoT de Monitoramento de Vazão e Volume de Água (ESP32 + YF-S201)
 // Comunicação em tempo real com Firebase Realtime Database, calibração
-// multiponto por interpolação linear, persistência em NVS e autodiagnóstico.
-// ============================================================================
 
 #include <Arduino.h>
 #include <WiFi.h>
